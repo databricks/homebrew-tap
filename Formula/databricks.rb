@@ -163,10 +163,9 @@ class Databricks < Formula
 
   def caveats
     <<~EOS
-      The Databricks CLI may install Databricks AI tools (skills) for the coding agents
-      it finds on this machine the first time it runs. To turn this off:
-        databricks aitools auto-install disable
-      or set DATABRICKS_AITOOLS_AUTO_INSTALL=false
+      Using a coding agent (Claude Code, Cursor, Codex, ...)?
+      Give it Databricks skills:
+        databricks aitools install
     EOS
   end
 
