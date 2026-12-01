@@ -163,8 +163,9 @@ class Databricks < Formula
 
   def caveats
     <<~EOS
-      Using a coding agent (Claude Code, Cursor, Codex, ...)?
-      Give it Databricks skills:
+      ✦ Make your coding agents work better with Databricks
+
+      Install Databricks AI tools for Claude Code, Cursor, Codex and more:
         databricks aitools install
     EOS
   end
