@@ -161,6 +161,18 @@ class Databricks < Formula
     EOS
   end
 
+  def caveats
+    <<~EOS
+      ✦ Make your coding agents work better with Databricks
+
+      Install Databricks AI tools for Claude Code, Cursor, Codex and more:
+        databricks aitools install
+
+      To update plugins, run:
+        databricks aitools update
+    EOS
+  end
+
   test do
     # Snapshot builds report the next patch version with a dev suffix, e.g. v1.21.1-dev+002627a95.
     expected = version.head? ? /Databricks CLI v\d+\.\d+\.\d+-dev/ : "Databricks CLI v#{version}"
