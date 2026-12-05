@@ -167,6 +167,9 @@ class Databricks < Formula
 
       Install Databricks AI tools for Claude Code, Cursor, Codex and more:
         databricks aitools install
+
+      To update plugins, run:
+        databricks aitools update
     EOS
   end
 
