@@ -61,3 +61,17 @@ jobs:
       - name: Run CLI
         run: |
           databricks version
+
+      - name: Check the Genie Code CLI formula
+        run: |
+          brew style genie
+
+      # The short name resolves to this tap because homebrew-core has no "genie" formula
+      # and the step above trusted the whole tap, as the README tells users to.
+      - name: Install Genie Code CLI
+        run: |
+          brew install genie
+
+      - name: Test the Genie Code CLI formula
+        run: |
+          brew test genie
