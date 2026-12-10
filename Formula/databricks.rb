@@ -162,9 +162,17 @@ class Databricks < Formula
   end
 
   def caveats
+    # The same text as the Databricks CLI's own Genie Code CLI tip.
     genie = <<~EOS
-      ✦ Try Genie Code CLI, a local coding agent specialized for data and AI work:
-        curl -fsSL https://github.com/databricks/genie-code-cli/releases/latest/download/install.sh | bash
+      ✦ Try Genie Code CLI, a local coding agent specialized for data and AI work,
+      with access to your business context. Use it to edit local files, build
+      resources like apps and pipelines, and answer natural language questions about
+      your data.
+      Install Genie Code CLI with the command for your operating system.
+      macOS or Linux: curl -fsSL https://github.com/databricks/genie-code-cli/releases/latest/download/install.sh | bash
+      Windows: powershell -ExecutionPolicy Bypass -c "irm https://github.com/databricks/genie-code-cli/releases/latest/download/install.ps1 | iex"
+      Then run genie in your project folder to get started.
+      Learn more: https://docs.databricks.com/aws/en/genie-code/genie-code-cli
 
     EOS
     ai_tools = <<~EOS
