@@ -39,13 +39,14 @@ brew update --force
 ## Genie Code CLI
 
 The tap also has [Genie Code CLI](https://github.com/databricks/genie-code-cli), a local coding
-agent specialized for data and AI work. With the tap trusted as above, install or upgrade it with:
+agent specialized for data and AI work. Install it with:
 
 ```bash
-brew install genie
+brew install databricks/tap/genie
 ```
 
-Without trusting the whole tap, use `brew install databricks/tap/genie`.
+This trusts only the `genie` formula, not the whole tap. Upgrade with `brew upgrade databricks/tap/genie`.
+With the tap trusted as above, `brew install genie` works too.
 
 ## Installing an older version
 
