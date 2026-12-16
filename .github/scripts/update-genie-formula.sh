@@ -3,9 +3,9 @@
 #
 # Usage: update-genie-formula.sh <version>
 #
-# Reads each package's checksum from the release's .sha256 asset, checks it against
-# GitHub's digest for the package, and rewrites the formula's version and checksums.
-# Needs gh with read access to the public release (any token works).
+# Reads each package's checksum from the release's .sha256 asset, checks it against GitHub's
+# digest for the package, and rewrites the formula's version and checksums. Needs gh with read
+# access to the public release (any token works). Runs on macOS's bash 3.2 and BSD sed too.
 
 set -euo pipefail
 
@@ -20,12 +20,12 @@ repo="databricks/genie-code-cli"
 formula="Formula/genie.rb"
 tag="v${version}"
 
-# Formula variable name -> package target.
-declare -A targets=(
-  [darwin_x86_64_sha]=x86_64-apple-darwin
-  [darwin_aarch64_sha]=aarch64-apple-darwin
-  [linux_x86_64_sha]=x86_64-unknown-linux-musl
-  [linux_aarch64_sha]=aarch64-unknown-linux-musl
+# Formula variable name:package target.
+pairs=(
+  darwin_x86_64_sha:x86_64-apple-darwin
+  darwin_aarch64_sha:aarch64-apple-darwin
+  linux_x86_64_sha:x86_64-unknown-linux-musl
+  linux_aarch64_sha:aarch64-unknown-linux-musl
 )
 
 digests="$(gh api "repos/${repo}/releases/tags/${tag}" --jq '.assets[] | "\(.name) \(.digest)"')"
@@ -33,8 +33,9 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 sed_args=(-E -e "s/^  version \"[^\"]*\"/  version \"${version}\"/")
-for var in "${!targets[@]}"; do
-  package="genie-package-${targets[$var]}.tar.gz"
+for pair in "${pairs[@]}"; do
+  var="${pair%%:*}"
+  package="genie-package-${pair#*:}.tar.gz"
   gh release download "$tag" --repo "$repo" --pattern "${package}.sha256" --dir "$tmp"
   sha="$(tr -d '[:space:]' < "${tmp}/${package}.sha256")"
   [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || {
@@ -49,13 +50,17 @@ for var in "${!targets[@]}"; do
   sed_args+=(-e "s/^  ${var} = \"[0-9a-f]*\"/  ${var} = \"${sha}\"/")
 done
 
-sed -i "${sed_args[@]}" "$formula"
+# Not `sed -i`, whose syntax differs between GNU and BSD sed. Writing back through the
+# existing file keeps its mode.
+sed "${sed_args[@]}" "$formula" > "${tmp}/genie.rb"
+cat "${tmp}/genie.rb" > "$formula"
 
 grep -q "^  version \"${version}\"$" "$formula" || {
   echo "Could not set the version in ${formula}" >&2
   exit 1
 }
-for var in "${!targets[@]}"; do
+for pair in "${pairs[@]}"; do
+  var="${pair%%:*}"
   grep -Eq "^  ${var} = \"[0-9a-f]{64}\"$" "$formula" || {
     echo "Could not set ${var} in ${formula}" >&2
     exit 1

@@ -22,6 +22,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   release-pr:
@@ -37,6 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_VERSION: ${{ github.event.inputs.version }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           current="$(sed -nE 's/^  version "([^"]+)"$/\1/p' Formula/genie.rb)"
@@ -47,10 +49,26 @@ jobs:
             latest="$(gh release view --repo databricks/genie-code-cli --json tagName --jq '.tagName')"
             latest="${latest#v}"
           fi
+          # The version reaches later steps' commands and the PR, so allow X.Y.Z only.
+          # Don't echo a rejected value: it could hold workflow commands.
+          if [[ ! "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The release version is not X.Y.Z." >&2
+            exit 1
+          fi
           echo "Formula: ${current}, release: ${latest}"
           newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n1)"
+          closed=""
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            # Closing a release PR without merging skips that release on the schedule.
+            # Run this workflow by hand to release it anyway.
+            closed="$(gh pr list --repo "$REPOSITORY" --head "genie-release-v${latest}" --state closed \
+              --json number,state --jq '[.[] | select(.state == "CLOSED") | .number] | first // empty')"
+          fi
           if [[ "$latest" == "$current" || "$newest" != "$latest" ]]; then
             echo "Nothing to do."
+            echo "version=" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$closed" ]]; then
+            echo "Skipping ${latest}: its pull request #${closed} was closed without merging."
             echo "version=" >> "$GITHUB_OUTPUT"
           else
             echo "version=${latest}" >> "$GITHUB_OUTPUT"
@@ -60,7 +78,8 @@ jobs:
         if: steps.release.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/update-genie-formula.sh "${{ steps.release.outputs.version }}"
+          VERSION: ${{ steps.release.outputs.version }}
+        run: .github/scripts/update-genie-formula.sh "$VERSION"
 
       - name: Create a release pull request
         if: steps.release.outputs.version != ''
