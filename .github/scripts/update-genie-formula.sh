@@ -50,20 +50,21 @@ for pair in "${pairs[@]}"; do
   sed_args+=(-e "s/^  ${var} = \"[0-9a-f]*\"/  ${var} = \"${sha}\"/")
 done
 
-# Not `sed -i`, whose syntax differs between GNU and BSD sed. Writing back through the
-# existing file keeps its mode.
-sed "${sed_args[@]}" "$formula" > "${tmp}/genie.rb"
-cat "${tmp}/genie.rb" > "$formula"
+# Not `sed -i`, whose syntax differs between GNU and BSD sed. The formula is replaced only
+# after the checks pass. Writing back through the existing file keeps its mode.
+updated="${tmp}/genie.rb"
+sed "${sed_args[@]}" "$formula" > "$updated"
 
-grep -q "^  version \"${version}\"$" "$formula" || {
+grep -q "^  version \"${version}\"$" "$updated" || {
   echo "Could not set the version in ${formula}" >&2
   exit 1
 }
 for pair in "${pairs[@]}"; do
   var="${pair%%:*}"
-  grep -Eq "^  ${var} = \"[0-9a-f]{64}\"$" "$formula" || {
+  grep -Eq "^  ${var} = \"[0-9a-f]{64}\"$" "$updated" || {
     echo "Could not set ${var} in ${formula}" >&2
     exit 1
   }
 done
+cat "$updated" > "$formula"
 echo "Updated ${formula} to ${version}"

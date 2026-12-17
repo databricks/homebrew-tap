@@ -64,8 +64,15 @@ jobs:
             closed="$(gh pr list --repo "$REPOSITORY" --head "genie-release-v${latest}" --state closed \
               --json number,state --jq '[.[] | select(.state == "CLOSED") | .number] | first // empty')"
           fi
-          if [[ "$latest" == "$current" || "$newest" != "$latest" ]]; then
+          if [[ "$latest" == "$current" ]]; then
             echo "Nothing to do."
+            echo "version=" >> "$GITHUB_OUTPUT"
+          elif [[ "$newest" != "$latest" ]]; then
+            if [[ -n "${INPUT_VERSION}" ]]; then
+              echo "Not downgrading: the formula is at ${current}, newer than ${latest}." >&2
+              exit 1
+            fi
+            echo "Nothing to do: the latest release is older than the formula."
             echo "version=" >> "$GITHUB_OUTPUT"
           elif [[ -n "$closed" ]]; then
             echo "Skipping ${latest}: its pull request #${closed} was closed without merging."
