@@ -1,0 +1,102 @@
+name: genie-release-pr
+
+# Opens a pull request that moves Formula/genie.rb to the latest Genie Code CLI
+# release. Genie releases are published from a separate secure workflow, so this tap
+# polls for them instead of being dispatched. Rerunning is safe: with the PR already
+# open for that version, create-pull-request leaves it as it is.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, such as 0.6.0. Defaults to the latest release."
+        type: string
+        required: false
+
+concurrency:
+  group: genie-release-pr
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  release-pr:
+    runs-on:
+      group: databricks-protected-runner-group
+      labels: linux-ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          current="$(sed -nE 's/^  version "([^"]+)"$/\1/p' Formula/genie.rb)"
+          if [[ -n "${INPUT_VERSION}" ]]; then
+            latest="${INPUT_VERSION#v}"
+          else
+            # "Latest" skips drafts and prereleases.
+            latest="$(gh release view --repo databricks/genie-code-cli --json tagName --jq '.tagName')"
+            latest="${latest#v}"
+          fi
+          # The version reaches later steps' commands and the PR, so allow X.Y.Z only.
+          # Don't echo a rejected value: it could hold workflow commands.
+          if [[ ! "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The release version is not X.Y.Z." >&2
+            exit 1
+          fi
+          echo "Formula: ${current}, release: ${latest}"
+          newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n1)"
+          closed=""
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            # Closing a release PR without merging skips that release on the schedule.
+            # Run this workflow by hand to release it anyway.
+            closed="$(gh pr list --repo "$REPOSITORY" --head "genie-release-v${latest}" --state closed \
+              --json number,state --jq '[.[] | select(.state == "CLOSED") | .number] | first // empty')"
+          fi
+          if [[ "$latest" == "$current" ]]; then
+            echo "Nothing to do."
+            echo "version=" >> "$GITHUB_OUTPUT"
+          elif [[ "$newest" != "$latest" ]]; then
+            if [[ -n "${INPUT_VERSION}" ]]; then
+              echo "Not downgrading: the formula is at ${current}, newer than ${latest}." >&2
+              exit 1
+            fi
+            echo "Nothing to do: the latest release is older than the formula."
+            echo "version=" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$closed" ]]; then
+            echo "Skipping ${latest}: its pull request #${closed} was closed without merging."
+            echo "version=" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${latest}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update the formula
+        if: steps.release.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: .github/scripts/update-genie-formula.sh "$VERSION"
+
+      - name: Create a release pull request
+        if: steps.release.outputs.version != ''
+        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        with:
+          author: "eng-dev-ecosystem-bot <eng-dev-ecosystem-bot@users.noreply.github.com>"
+          committer: "eng-dev-ecosystem-bot <eng-dev-ecosystem-bot@users.noreply.github.com>"
+          token: ${{ secrets.DECO_GITHUB_TOKEN }}
+          commit-message: Release Genie Code CLI v${{ steps.release.outputs.version }}
+          body: Release Genie Code CLI v${{ steps.release.outputs.version }}
+          branch: genie-release-v${{ steps.release.outputs.version }}
+          title: "Release Genie Code CLI v${{ steps.release.outputs.version }}"
+          draft: false
