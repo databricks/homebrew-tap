@@ -162,8 +162,21 @@ class Databricks < Formula
   end
 
   def caveats
-    <<~EOS
-      ✦ Make your coding agents work better with Databricks
+    # The same text as the Databricks CLI's own Genie Code CLI tip.
+    genie = <<~EOS
+      ✦ Try Genie Code CLI, a local coding agent specialized for data and AI work,
+      with access to your business context. Use it to edit local files, build
+      resources like apps and pipelines, and answer natural language questions about
+      your data.
+      Install Genie Code CLI with the command for your operating system.
+      macOS or Linux: curl -fsSL https://github.com/databricks/genie-code-cli/releases/latest/download/install.sh | bash
+      Windows: powershell -ExecutionPolicy Bypass -c "irm https://github.com/databricks/genie-code-cli/releases/latest/download/install.ps1 | iex"
+      Then run genie in your project folder to get started.
+      Learn more: https://docs.databricks.com/aws/en/genie-code/genie-code-cli
+
+    EOS
+    ai_tools = <<~EOS
+      ✦ Make your existing coding agents work better with Databricks
 
       Install Databricks AI tools for Claude Code, Cursor, Codex and more:
         databricks aitools install
@@ -171,6 +184,14 @@ class Databricks < Formula
       Skills update automatically with each new CLI version. To update plugins, run:
         databricks aitools update
     EOS
+    # Only suggest installing an agent to a person: agents act on install commands they read.
+    # Homebrew passes formula code only HOMEBREW_* variables, so the agent variables the CLI
+    # checks (CLAUDECODE, AI_AGENT, ...) never get here, and a terminal is the only sign of a
+    # person. ORIGINAL_PATHS is the user's PATH from before Homebrew filtered the environment,
+    # so this also finds genie in ~/.local/bin, where its installer puts it.
+    return ai_tools if !$stdout.tty? || which("genie", ORIGINAL_PATHS)
+
+    genie + ai_tools
   end
 
   test do
