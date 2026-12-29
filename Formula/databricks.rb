@@ -98,17 +98,17 @@ class Databricks < Formula
   desc "Command-line interface for the Databricks platform"
   homepage "https://github.com/databricks/cli"
 
-  version "1.33.0"
+  version "1.34.0"
 
   download_prefix = "https://github.com/databricks/cli/releases/download"
   arch_string = Hardware::CPU.intel? ? "amd64" : "arm64"
   darwin_url = "#{download_prefix}/v#{version}/databricks_cli_#{version}_darwin_#{arch_string}.zip"
   linux_url = "#{download_prefix}/v#{version}/databricks_cli_#{version}_linux_#{arch_string}.zip"
 
-  darwin_amd64_sha = "33d899fbe7eebe1ae4205b2f16efd0de983bae3255de00663e1f904999753d3a"
-  darwin_arm64_sha = "44c546e0209cb2ca71e34a7ac6c3e1bc683101ca25110a8695de72b998e49d8f"
-  linux_amd64_sha = "42d4eacce0fa5a1fe7a950286b6bf5b59d350c73980abebd1eaec76b8e0879f8"
-  linux_arm64_sha = "0439a425b7f62242acfde5309a77b404f5f896add678b9f39a89d733a11fafb6"
+  darwin_amd64_sha = "efb932ced17b2840e70e9f728acc3e8923bfb806cf88daaaf295d5bde066f2e7"
+  darwin_arm64_sha = "9f1e429ab6ecb05d8037b75183952edd3678790fbcce5f2c78ec15c6cd6b58fc"
+  linux_amd64_sha = "0f2a38c284b2c172a38c9317739d4080c7003c832daab6387a1bea1912dd8b79"
+  linux_arm64_sha = "625644fbfa0a48ae68d15c3aa603fc1ec392ebe7623140a0bf5c8c33be8076d6"
 
   if OS.mac? && Hardware::CPU.intel?
     url darwin_url
