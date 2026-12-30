@@ -36,6 +36,18 @@ If this tap has been updated but you don't see it show up locally, you can force
 brew update --force
 ```
 
+## Genie Code CLI
+
+The tap also has [Genie Code CLI](https://github.com/databricks/genie-code-cli), a local coding
+agent specialized for data and AI work. Install it with:
+
+```bash
+brew install databricks/tap/genie
+```
+
+This trusts only the `genie` formula, not the whole tap. Upgrade with `brew upgrade databricks/tap/genie`.
+With the tap trusted as above, `brew install genie` works too.
+
 ## Installing an older version
 
 If you need to install an older version of the Databricks CLI, you can do so with:

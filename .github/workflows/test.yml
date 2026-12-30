@@ -61,3 +61,43 @@ jobs:
       - name: Run CLI
         run: |
           databricks version
+
+  # Genie Code CLI's documented install command uses the full name, which trusts only
+  # the genie formula. This job never trusts the tap, so it checks that path.
+  install-genie:
+    runs-on: ${{ matrix.os }}
+
+    env:
+      HOMEBREW_NO_SANDBOX_LINUX: 1
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Configure Git
+        uses: Homebrew/actions/git-user-config@98cfa07b984a61682e6cd3a0833fad2006cc84ba # main
+
+      # This action automatically installs the locally checked out tap.
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@98cfa07b984a61682e6cd3a0833fad2006cc84ba # main
+        with:
+          stable: true
+
+      - name: Install Genie Code CLI
+        run: |
+          brew install databricks/tap/genie
+
+      - name: Check the Genie Code CLI formula
+        run: |
+          brew style databricks/tap/genie
+
+      - name: Test the Genie Code CLI formula
+        run: |
+          brew test databricks/tap/genie
+          genie --version
